@@ -4734,4 +4734,32 @@ document.addEventListener("DOMContentLoaded", function() {
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
+  </script>
+  <script id="pm-havana-db-script">
+    window._pmHavanaBarrios = [{"name":"Vedado, Plaza de la Revolución, La Habana","lat":23.1367,"lon":-82.3889},{"name":"Nuevo Vedado, Plaza de la Revolución, La Habana","lat":23.1186,"lon":-82.3972},{"name":"Plaza de la Revolución, La Habana","lat":23.1244,"lon":-82.3861},{"name":"Miramar, Playa, La Habana","lat":23.1167,"lon":-82.4333},{"name":"Playa, La Habana","lat":23.1058,"lon":-82.4419},{"name":"Kohly, Playa, La Habana","lat":23.1142,"lon":-82.4119},{"name":"Siboney, Playa, La Habana","lat":23.0856,"lon":-82.4639},{"name":"Atabey, Playa, La Habana","lat":23.0928,"lon":-82.4547},{"name":"Cubanacán, Playa, La Habana","lat":23.0975,"lon":-82.4461},{"name":"Flores, Playa, La Habana","lat":23.0806,"lon":-82.4733},{"name":"Náutico, Playa, La Habana","lat":23.0894,"lon":-82.4689},{"name":"Santa Fe, Playa, La Habana","lat":23.0764,"lon":-82.5067},{"name":"Jaimanitas, Playa, La Habana","lat":23.0861,"lon":-82.4878},{"name":"Centro Habana, La Habana","lat":23.1375,"lon":-82.3694},{"name":"Cayo Hueso, Centro Habana, La Habana","lat":23.1389,"lon":-82.3761},{"name":"Habana Vieja, La Habana","lat":23.1389,"lon":-82.3536},{"name":"Cerro, La Habana","lat":23.1086,"lon":-82.3781},{"name":"Casino Deportivo, Cerro, La Habana","lat":23.0989,"lon":-82.3908},{"name":"Palatino, Cerro, La Habana","lat":23.0956,"lon":-82.3814},{"name":"Diez de Octubre, La Habana","lat":23.0917,"lon":-82.3611},{"name":"Santos Suárez, Diez de Octubre, La Habana","lat":23.1014,"lon":-82.3672},{"name":"La Víbora, Diez de Octubre, La Habana","lat":23.0933,"lon":-82.3658},{"name":"Lawton, Diez de Octubre, La Habana","lat":23.0942,"lon":-82.3469},{"name":"Luyanó, Diez de Octubre, La Habana","lat":23.1128,"lon":-82.3489},{"name":"Sevillano, Diez de Octubre, La Habana","lat":23.0872,"lon":-82.375},{"name":"Mónaco, Diez de Octubre, La Habana","lat":23.0853,"lon":-82.3706},{"name":"Marianao, La Habana","lat":23.0839,"lon":-82.4294},{"name":"Pogolotti, Marianao, La Habana","lat":23.0769,"lon":-82.4272},{"name":"La Lisa, La Habana","lat":23.0667,"lon":-82.4631},{"name":"San Agustín, La Lisa, La Habana","lat":23.0586,"lon":-82.4694},{"name":"Versalles, La Lisa, La Habana","lat":23.0631,"lon":-82.4561},{"name":"Boyeros, La Habana","lat":23.0072,"lon":-82.4017},{"name":"Altahabana, Boyeros, La Habana","lat":23.0619,"lon":-82.3925},{"name":"Fontanar, Boyeros, La Habana","lat":23.0294,"lon":-82.4092},{"name":"Santiago de las Vegas, Boyeros, La Habana","lat":22.97,"lon":-82.3869},{"name":"Wajay, Boyeros, La Habana","lat":23.0144,"lon":-82.4278},{"name":"Arroyo Naranjo, La Habana","lat":23.0369,"lon":-82.3694},{"name":"Víbora Park, Arroyo Naranjo, La Habana","lat":23.0581,"lon":-82.3564},{"name":"Mantilla, Arroyo Naranjo, La Habana","lat":23.0547,"lon":-82.3408},{"name":"Párraga, Arroyo Naranjo, La Habana","lat":23.0517,"lon":-82.3514},{"name":"Reparto Eléctrico, Arroyo Naranjo, La Habana","lat":23.0281,"lon":-82.3472},{"name":"Guanabacoa, La Habana","lat":23.1236,"lon":-82.3008},{"name":"Regla, La Habana","lat":23.1256,"lon":-82.3319},{"name":"Habana del Este, La Habana","lat":23.1592,"lon":-82.2969},{"name":"Alamar, Habana del Este, La Habana","lat":23.1642,"lon":-82.2756},{"name":"Cojímar, Habana del Este, La Habana","lat":23.1633,"lon":-82.295},{"name":"Camilo Cienfuegos, Habana del Este, La Habana","lat":23.1567,"lon":-82.3133},{"name":"Guanabo, Habana del Este, La Habana","lat":23.1731,"lon":-82.1264},{"name":"Santa María del Mar, Habana del Este, La Habana","lat":23.1744,"lon":-82.1931},{"name":"San Miguel del Padrón, La Habana","lat":23.0964,"lon":-82.3267},{"name":"Diezmero, San Miguel del Padrón, La Habana","lat":23.0764,"lon":-82.3186},{"name":"Cotorro, La Habana","lat":23.0261,"lon":-82.2475}];
+    window._pmHavanaFuse = null;
+    (function() {
+      var origSearch = window.pmSearchLoc;
+      window.pmSearchLoc = function() {
+        if (typeof origSearch === 'function') origSearch();
+        var raw = (document.getElementById('pm-loc-input') && document.getElementById('pm-loc-input').value || '').trim();
+        if (!raw || typeof Fuse === 'undefined') return;
+        if (!window._pmHavanaFuse) {
+          window._pmHavanaFuse = new Fuse(window._pmHavanaBarrios, { keys: ['name'], threshold: 0.35, ignoreLocation: true });
+        }
+        var matches = window._pmHavanaFuse.search(raw).slice(0, 3);
+        if (!matches.length) return;
+        setTimeout(function() {
+          var sugs = document.getElementById('pm-loc-sugs');
+          if (!sugs) return;
+          sugs.style.display = 'block';
+          var extra = matches.map(function(m) {
+            var b = m.item;
+            var safe = b.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return '<div onclick="pmPickSug(' + b.lat + ',' + b.lon + ',\'' + safe + '\',\'🏘️ HabanaDB\')" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid #222;font-size:0.8rem;color:#fde68a;display:flex;justify-content:space-between;gap:8px;"><span>🏘️ ' + b.name + '</span><span style="color:#d4af37;white-space:nowrap;font-size:0.72rem;">HabanaDB</span></div>';
+          }).join('');
+          sugs.innerHTML += extra;
+        }, 700);
+      };
+    })();
   </script></body></html>
