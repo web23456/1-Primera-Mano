@@ -1,4 +1,8 @@
-<html lang="es"><head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head><body>﻿<meta name="viewport" content="width=1200">
+<html lang="es"><head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link id="pm-modern-libs-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
+  <script id="pm-modern-libs-js" src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" defer=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js" defer=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer=""></script></head><body>﻿<meta name="viewport" content="width=1200">
   <meta charset="UTF-8">
   
   <link rel="manifest" href="manifest.json">
@@ -4533,4 +4537,117 @@ document.addEventListener("DOMContentLoaded", function() {
       if (navigator.clipboard) navigator.clipboard.writeText(inp.value).then(function(){ alert('✅ Enlace de Google Maps copiado.'); });
       else { inp.select(); document.execCommand('copy'); alert('✅ Enlace copiado.'); }
     }
+  </script>
+  <script id="pm-modern-engines">
+    (function() {
+      // A. Notificaciones modernas con SweetAlert2 (tema oscuro dorado)
+      window.pmToast = function(title, icon) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: icon || 'success',
+            title: title,
+            showConfirmButton: false,
+            timer: 2600,
+            background: '#111',
+            color: '#d4af37',
+            iconColor: '#d4af37'
+          });
+        } else {
+          alert(title);
+        }
+      };
+
+      // Reemplazar pmCopyLoc para usar SweetAlert2
+      window.pmCopyLoc = function() {
+        var inp = document.getElementById('pm-loc-link');
+        if (!inp || !inp.value) return;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(inp.value).then(function() {
+            window.pmToast('Enlace exacto de Google Maps copiado', 'success');
+          });
+        } else {
+          inp.select();
+          document.execCommand('copy');
+          window.pmToast('Enlace copiado', 'success');
+        }
+      };
+
+      // B. Búsqueda inteligente difusa con Fuse.js v7 (tolera errores de escritura y tildes)
+      var _pmFuse = null;
+      var _pmProductList = [];
+
+      function initFuseSearch() {
+        if (typeof Fuse === 'undefined') return;
+        _pmProductList = Array.from(document.querySelectorAll('.producto')).map(function(el) {
+          var name = el.querySelector('h3') ? el.querySelector('h3').textContent.trim() : '';
+          var desc = Array.from(el.querySelectorAll('p, li')).map(function(x) { return x.textContent; }).join(' ');
+          return { el: el, name: name, desc: desc };
+        });
+        _pmFuse = new Fuse(_pmProductList, {
+          keys: [
+            { name: 'name', weight: 0.7 },
+            { name: 'desc', weight: 0.3 }
+          ],
+          threshold: 0.38,
+          ignoreLocation: true
+        });
+      }
+
+      window.filtrarProductos = function() {
+        var input = document.getElementById('buscar-producto') || document.querySelector('input[placeholder*="Buscar"], input[placeholder*="buscar"]');
+        if (!input) return;
+        var q = input.value.trim();
+
+        if (!q) {
+          document.querySelectorAll('.producto').forEach(function(p) { p.style.display = ''; });
+          document.querySelectorAll('section.seccion-productos').forEach(function(s) { s.style.display = ''; });
+          return;
+        }
+
+        if (!_pmFuse) initFuseSearch();
+        if (_pmFuse) {
+          var matched = new Set(_pmFuse.search(q).map(function(r) { return r.item.el; }));
+          _pmProductList.forEach(function(item) {
+            item.el.style.display = matched.has(item.el) ? '' : 'none';
+          });
+        } else {
+          var normQ = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          document.querySelectorAll('.producto').forEach(function(p) {
+            var txt = (p.textContent || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            p.style.display = txt.indexOf(normQ) !== -1 ? '' : 'none';
+          });
+        }
+
+        document.querySelectorAll('section.seccion-productos').forEach(function(s) {
+          var visible = s.querySelectorAll('.producto:not([style*="display: none"])').length;
+          s.style.display = visible > 0 ? '' : 'none';
+        });
+      };
+
+      // C. Galería táctil con zoom y deslizamiento usando GLightbox v3.3
+      var _origAbrirFoto = window.abrirFoto;
+      window.abrirFoto = function(fullSrc, titulo, evt) {
+        if (evt && evt.stopPropagation) evt.stopPropagation();
+        if (typeof GLightbox !== 'undefined') {
+          var lb = GLightbox({
+            elements: [{
+              href: fullSrc,
+              type: 'image',
+              title: titulo || 'Primera Mano',
+              description: '<a href="' + fullSrc + '" download="' + (titulo || 'producto') + '.webp" style="color:#d4af37;font-weight:bold;text-decoration:none;">⬇ Descargar foto en alta calidad</a>'
+            }],
+            touchNavigation: true,
+            zoomable: true,
+            draggable: true
+          });
+          lb.open();
+          return;
+        }
+        if (typeof _origAbrirFoto === 'function') _origAbrirFoto(fullSrc, titulo, evt);
+      };
+
+      window.addEventListener('load', initFuseSearch);
+    })();
   </script></body></html>
