@@ -4762,4 +4762,29 @@ document.addEventListener("DOMContentLoaded", function() {
         }, 700);
       };
     })();
+  </script>
+  <script id="pm-havana-typo-script">
+    (function() {
+      var origNorm = window.pmNormalizeHavana;
+      window.pmNormalizeHavana = function(raw) {
+        var q = String(raw || '').trim()
+          .replace(/\bkaye\b|\bcalle?s\b/gi, 'Calle')
+          .replace(/\babenida\b|\bav\.?\b|\bave\.?\b/gi, 'Avenida')
+          .replace(/\bkalsada\b|\bcalz\.?\b/gi, 'Calzada')
+          .replace(/\brpto\.?\b|\brep\.?\b/gi, 'Reparto')
+          .replace(/\s+i\s+/gi, ' y ');
+
+        if (typeof Fuse !== 'undefined' && Array.isArray(window._pmHavanaBarrios)) {
+          var tokens = window._pmHavanaBarrios.map(function(b) { return { short: b.name.split(',')[0].trim() }; });
+          var f = new Fuse(tokens, { keys: ['short'], threshold: 0.35, includeScore: true, ignoreLocation: true });
+          q = q.split(',').map(function(seg) {
+            var s = seg.trim();
+            if (s.length < 4 || /\d/.test(s)) return s;
+            var res = f.search(s);
+            return (res.length && res[0].score <= 0.32) ? res[0].item.short : s;
+          }).join(', ');
+        }
+        return typeof origNorm === 'function' ? origNorm(q) : q;
+      };
+    })();
   </script></body></html>
