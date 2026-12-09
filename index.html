@@ -1,4 +1,13 @@
-<html lang="es"><head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<html lang="es"><head>
+  <script id="pm-early-pwa-capture">
+    window.__pmInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.__pmInstallPrompt = e;
+      var btn = document.getElementById('pm-install-app-btn');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+  </script><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   
   <script id="pm-modern-libs-js" src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" defer=""></script>
   
@@ -5117,55 +5126,27 @@ document.addEventListener("DOMContentLoaded", function() {
       }, true);
     })();
   </script>
+  
   <script id="pm-pwa-install-script">
     (function() {
-      var deferredPrompt = null;
       var btn = document.getElementById('pm-install-app-btn');
-
-      // Ocultar botón si ya está instalada en modo app (standalone)
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
         if (btn) btn.style.display = 'none';
       }
-
-      window.addEventListener('beforeinstallprompt', function(e) {
-        e.preventDefault();
-        deferredPrompt = e;
-        if (btn) btn.style.display = 'inline-flex';
-      });
-
       window.addEventListener('appinstalled', function() {
-        deferredPrompt = null;
+        window.__pmInstallPrompt = null;
         if (btn) btn.style.display = 'none';
-        if (window.pmToast) window.pmToast('✅ ¡Primera Mano instalada en tu dispositivo!', 'success');
+        if (window.pmToast) window.pmToast('✅ ¡Primera Mano instalada!', 'success');
       });
-
       window.pmTriggerInstall = async function() {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          var choice = await deferredPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            if (btn) btn.style.display = 'none';
-          }
-          deferredPrompt = null;
+        if (window.__pmInstallPrompt) {
+          window.__pmInstallPrompt.prompt();
+          var choice = await window.__pmInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted' && btn) btn.style.display = 'none';
+          window.__pmInstallPrompt = null;
           return;
         }
-        var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-        var msg = isIOS
-          ? 'En iPhone/iPad: toca el botón Compartir (⬆️) en Safari y elige "Añadir a pantalla de inicio".'
-          : 'Abre el menú de tu navegador (⋮) y toca "Instalar aplicación" o "Añadir a pantalla de inicio".';
-        if (typeof Swal !== 'undefined') {
-          Swal.fire({
-            title: '📲 Instalar Primera Mano',
-            text: msg,
-            icon: 'info',
-            background: '#111',
-            color: '#fff',
-            confirmButtonColor: '#d4af37',
-            confirmButtonText: 'Entendido'
-          });
-        } else {
-          alert(msg);
-        }
+        if (window.pmToast) window.pmToast('Si ya está instalada o usas iPhone, ábrela desde tu pantalla de inicio', 'info');
       };
     })();
   </script></body></html>
