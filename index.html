@@ -1583,7 +1583,7 @@ nav a:hover, nav button:hover {
       </button>
       <div id="menu-opciones" style="display:none; position:absolute; top:40px; left:50%; transform:translateX(-50%); background:#222; border:1px solid #d4af37; border-radius:8px; padding:5px; width:220px; z-index:20000; box-shadow:0 5px 15px rgba(0,0,0,0.8);">
         <button onclick="document.getElementById('menu-opciones').style.display='none'; abrirModalGestor();" style="background:transparent; border:none; color:#fff; cursor:pointer; width:100%; text-align:left; padding:10px; font-size:1rem; border-radius:5px;">👨‍💼 Información del gestor</button>
-      </div>
+      <button id="pm-nuke-cache-btn" onclick="pmResetCache()" style="background:transparent; border:none; color:#f87171; cursor:pointer; width:100%; text-align:left; padding:10px; font-size:1rem; border-radius:5px; border-top:1px solid #333; margin-top:4px;">🧹 Limpiar caché y actualizar</button></div>
     </div>
 
     <div class="search-container">
@@ -4965,5 +4965,36 @@ document.addEventListener("DOMContentLoaded", function() {
         loadCartStorage();
       });
       setTimeout(hookCartFunctions, 1200);
+    })();
+  </script>
+  <script id="pm-cache-nuke-script">
+    window.pmResetCache = async function() {
+      try {
+        if ('caches' in window) {
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function(k) { return caches.delete(k); }));
+        }
+        if ('serviceWorker' in navigator) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function(r) { return r.unregister(); }));
+        }
+      } catch (e) {}
+      localStorage.setItem('pm_cache_purged_v4', '1');
+      location.replace(location.pathname + '?v=' + Date.now());
+    };
+
+    // Purga automática única para migrar navegadores atascados en caché vieja (pm-v1/v2/v3)
+    (async function() {
+      if (localStorage.getItem('pm_cache_purged_v4')) return;
+      try {
+        if ('caches' in window) {
+          var keys = await caches.keys();
+          var old = keys.filter(function(k) { return !k.startsWith('pm-v4'); });
+          if (old.length > 0) {
+            await Promise.all(old.map(function(k) { return caches.delete(k); }));
+          }
+        }
+        localStorage.setItem('pm_cache_purged_v4', '1');
+      } catch (e) {}
     })();
   </script></body></html>
