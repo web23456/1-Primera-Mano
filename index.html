@@ -2,7 +2,20 @@
   
   <script id="pm-modern-libs-js" src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" defer=""></script>
   
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer=""></script></head><body>﻿<meta name="viewport" content="width=1200">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer=""></script>
+  <style id="pm-visibility-fix-css">
+    /* Permitir siempre ver y descargar fotos incluso en productos agotados */
+    .producto.agotado img,
+    .producto[data-agotado="true"] img,
+    .producto .btn-descargar-foto {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+    /* Ocultar secciones vacías (0 productos) para no dejar huecos en la página */
+    section.seccion-productos:not(:has(.producto)) {
+      display: none !important;
+    }
+  </style></head><body>﻿<meta name="viewport" content="width=1200">
   <meta charset="UTF-8">
   
   <link rel="manifest" href="manifest.json">
