@@ -1,22 +1,34 @@
 // ===============================================================
-//  SERVICE WORKER v4 — Cero productos viejos al recargar (Cuba)
-//  - HTML: Network-First real (cache: 'reload') -> siempre muestra
-//    los productos nuevos al recargar; solo usa caché si estás offline.
-//  - Imágenes: Cache-First (límite 150) -> carga instantánea y 0 MB extra.
+//  SERVICE WORKER v5 — Basado en Gestores Bot (Actualización Real)
+//  - HTML: Network-First con cache: 'no-cache' (siempre fresco)
+//  - JSON/API: Network-First con cache: 'no-store'
+//  - Imágenes/CDNs: Stale-While-Revalidate (0ms en Cuba + actualización silenciosa)
 // ===============================================================
 
-const CACHE_VERSION = 'pm-v4';
-const SHELL_CACHE = CACHE_VERSION + '-shell';
-const IMG_CACHE = CACHE_VERSION + '-images';
-const DYNAMIC_CACHE = CACHE_VERSION + '-dynamic';
-
+const CACHE_NAME = 'primera-mano-v5-20261209';
+const IMG_CACHE = 'primera-mano-img-v5';
 const MAX_IMAGES = 150;
-const HTML_TIMEOUT_MS = 10000;
-const IMG_TIMEOUT_MS = 8000;
 
-const OFFLINE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 300 240"><rect width="100%" height="100%" fill="#111"/><text x="50%" y="50%" fill="#d4af37" font-family="sans-serif" font-size="16" text-anchor="middle" dy=".3em">📡 Sin conexión</text></svg>`;
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        ASSETS_TO_CACHE.map((url) =>
+          fetch(url, { cache: 'no-cache' })
+            .then((res) => (res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
+  );
   self.skipWaiting();
 });
 
@@ -24,7 +36,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((k) => !k.startsWith(CACHE_VERSION)).map((k) => caches.delete(k))
+        keys.filter((k) => k !== CACHE_NAME && k !== IMG_CACHE).map((k) => caches.delete(k))
       )
     )
   );
@@ -32,109 +44,74 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+  if (event.data.action === 'skipWaiting' || event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+async function trimImageCache() {
+  const cache = await caches.open(IMG_CACHE);
+  const keys = await cache.keys();
+  if (keys.length > MAX_IMAGES) {
+    await Promise.all(keys.slice(0, keys.length - MAX_IMAGES).map((k) => cache.delete(k)));
+  }
+}
 
+self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
   if (url.hostname.includes('goatcounter') || url.hostname.includes('gc.zgo.at')) return;
 
-  // 1. HTML PRINCIPAL: Network-First REAL (nunca muestra productos viejos si hay internet)
-  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
-    event.respondWith(networkFirstHtml(event.request, SHELL_CACHE));
-    return;
-  }
+  const isHtml =
+    event.request.mode === 'navigate' ||
+    (event.request.headers.get('accept') || '').includes('text/html') ||
+    url.pathname.endsWith('index.html') ||
+    url.pathname.endsWith('/');
 
-  // 2. IMÁGENES: Cache-First (instantáneo y ahorra datos en Cuba)
-  if (isImage(event.request)) {
-    event.respondWith(cacheFirstImage(event.request, IMG_CACHE));
-    return;
-  }
-
-  // 3. OTROS RECURSOS: Cache-First con actualización
-  event.respondWith(cacheFirstAsset(event.request, DYNAMIC_CACHE));
-});
-
-function fetchWithTimeout(request, options = {}, timeoutMs = HTML_TIMEOUT_MS) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Network timeout')), timeoutMs);
-    fetch(request, options).then(
-      (res) => { clearTimeout(timer); resolve(res); },
-      (err) => { clearTimeout(timer); reject(err); }
+  // 1. JSON y APIs: nunca servir caché vieja
+  if (url.pathname.endsWith('.json') || url.pathname.includes('/api/')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request))
     );
-  });
-}
-
-async function trimCache(cacheName, maxItems) {
-  const cache = await caches.open(cacheName);
-  const keys = await cache.keys();
-  if (keys.length > maxItems) {
-    await Promise.all(keys.slice(0, keys.length - maxItems).map((k) => cache.delete(k)));
-  }
-}
-
-async function networkFirstHtml(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  try {
-    // cache: 'reload' fuerza a validar contra GitHub Pages sin usar caché vieja del navegador
-    const response = await fetchWithTimeout(request, { cache: 'reload' }, HTML_TIMEOUT_MS);
-    if (response && response.ok) {
-      await cache.put(request, response.clone());
-      return response;
-    }
-  } catch (e) {
-    // Solo si no hay conexión o expiró el tiempo, servir la copia offline
+    return;
   }
 
-  const cached = await cache.match(request);
-  if (cached) return cached;
-
-  return new Response('<h1 style="text-align:center;margin-top:40vh;font-family:sans-serif;color:#d4af37;background:#0a0a0a;">📡 Sin conexión — Reintenta cuando vuelva la señal</h1>', {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' }
-  });
-}
-
-async function cacheFirstImage(request, cacheName) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-
-  try {
-    const response = await fetchWithTimeout(request, {}, IMG_TIMEOUT_MS);
-    if (response && response.ok) {
-      const cache = await caches.open(cacheName);
-      await cache.put(request, response.clone());
-      trimCache(cacheName, MAX_IMAGES);
-    }
-    return response;
-  } catch (e) {
-    return new Response(OFFLINE_SVG, {
-      headers: { 'Content-Type': 'image/svg+xml' }
-    });
+  // 2. HTML principal: Network-First real (igual que Gestores Bot)
+  if (isHtml) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' })
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkRes;
+        })
+        .catch(() =>
+          caches.match(event.request).then((cached) => cached || caches.match('./index.html'))
+        )
+    );
+    return;
   }
-}
 
-async function cacheFirstAsset(request, cacheName) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-
-  try {
-    const response = await fetchWithTimeout(request, {}, IMG_TIMEOUT_MS);
-    if (response && response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
-    }
-    return response;
-  } catch (e) {
-    return new Response('', { status: 504, statusText: 'Offline' });
-  }
-}
-
-function isImage(request) {
-  const url = request.url.toLowerCase();
-  return url.endsWith('.webp') || url.endsWith('.jpg') || url.endsWith('.jpeg') ||
-         url.endsWith('.png') || url.endsWith('.gif') || url.endsWith('.svg');
-}
+  // 3. Imágenes y recursos estáticos: Stale-While-Revalidate (instantáneo + actualiza en segundo plano)
+  const targetCache = /\.(webp|jpg|jpeg|png|gif|svg)$/i.test(url.pathname) ? IMG_CACHE : CACHE_NAME;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const network = fetch(event.request)
+        .then((res) => {
+          if (res && (res.status === 200 || res.type === 'opaque')) {
+            const clone = res.clone();
+            caches.open(targetCache).then((c) => {
+              c.put(event.request, clone);
+              if (targetCache === IMG_CACHE) trimImageCache();
+            });
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || network;
+    })
+  );
+});
