@@ -15,6 +15,94 @@
     section.seccion-productos:not(:has(.producto)) {
       display: none !important;
     }
+  </style>
+  <style id="pm-layout-rescue-css">
+    /* Ocultar secciones padre vacías (ej. Muebles sin productos) */
+    section.seccion-padre:not(:has(.producto)),
+    section.seccion-productos:not(:has(.producto)) {
+      display: none !important;
+    }
+
+    /* Botón flotante de carrito tamaño elegante (ya no tapa productos) */
+    #cart-float {
+      width: 68px !important;
+      height: 68px !important;
+      font-size: 30px !important;
+      bottom: 24px !important;
+      left: 24px !important;
+      border: 3px solid #000 !important;
+    }
+    #cart-badge {
+      width: 28px !important;
+      height: 28px !important;
+      font-size: 14px !important;
+      top: -6px !important;
+      right: -6px !important;
+    }
+
+    /* Carrito modal siempre centrado/visible dentro del viewport (cero recorte arriba) */
+    #carrito {
+      position: fixed !important;
+      top: auto !important;
+      bottom: 105px !important;
+      left: 24px !important;
+      width: 440px !important;
+      max-width: 92vw !important;
+      max-height: 70vh !important;
+      overflow-y: auto !important;
+      padding: 20px !important;
+      border-radius: 18px !important;
+      z-index: 9000 !important;
+      box-sizing: border-box !important;
+    }
+    #carrito ul#lista-carrito li {
+      font-size: 0.95rem !important;
+      padding: 10px 12px !important;
+    }
+    #carrito p#total {
+      font-size: 1.15rem !important;
+      margin-top: 12px !important;
+      padding-top: 12px !important;
+    }
+    #carrito .botones-carrito {
+      display: flex !important;
+      gap: 8px !important;
+      flex-wrap: wrap !important;
+      margin-top: 12px !important;
+    }
+    #carrito .botones-carrito button {
+      font-size: 0.9rem !important;
+      padding: 11px 12px !important;
+      margin-top: 0 !important;
+      text-transform: none !important;
+      width: auto !important;
+    }
+
+    /* Modal de detalle de producto: siempre dentro del viewport, con scroll suave */
+    #product-detail-modal {
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 16px !important;
+      box-sizing: border-box !important;
+    }
+    #product-detail-content {
+      max-height: 90vh !important;
+      max-width: 94vw !important;
+      overflow-y: auto !important;
+      margin: auto !important;
+      position: relative !important;
+    }
+    #product-detail-img-container {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #product-detail-close {
+      position: sticky !important;
+      top: 6px !important;
+      z-index: 20 !important;
+    }
   </style></head><body>﻿<meta name="viewport" content="width=1200">
   <meta charset="UTF-8">
   
@@ -1590,7 +1678,11 @@ nav a:hover, nav button:hover {
       <i class="fa-solid fa-search"></i>
       <input type="text" id="buscar-producto" placeholder="Escribe para buscar..." oninput="filtrarProductos()" onkeyup="filtrarProductos()">
     </div>
-  </div><nav id="main-nav">
+  
+      <button id="pm-loc-top-btn" onclick="pmOpenLocation()" style="background:linear-gradient(135deg,#d4af37,#b8921b);color:#000;border:2px solid #000;border-radius:30px;padding:10px 16px;font-weight:bold;font-size:0.95rem;cursor:pointer;box-shadow:0 4px 12px rgba(212,175,55,0.45);font-family:sans-serif;white-space:nowrap;flex-shrink:0;">
+        📍 Localización
+      </button>
+    </div><nav id="main-nav">
         <div class="nav-item dropdown">
           <a href="#electrodomésticos">⚡ Electrodomésticos <span class="dropdown-icon">▼</span></a>
           <div class="dropdown-content"><a href="#electrodomesticos-a">⚡ Electrodomésticos A</a><a href="#electrodomesticos-b">⚡ Electrodomésticos B</a><a href="#electrodomesticos-c">⚡ Electrodomésticos C</a></div>
@@ -3288,9 +3380,7 @@ nav a:hover, nav button:hover {
     .boton-carrito.enviar:hover { background: #b8921b; transform: scale(1.03); }
     .boton-carrito.vaciar:hover { background: #d4af37; color: #000; }
   </style>
-  <div id="carrito-contenedor">
-    
-  </div>
+  
 
   <!-- Product Details Modal -->
 <div id="product-detail-modal" onclick="if(event.target===this) cerrarDetalle()">
@@ -4427,9 +4517,7 @@ document.addEventListener("DOMContentLoaded", function() {
       });
     }
   </script>
-  <button id="pm-loc-top-btn" onclick="pmOpenLocation()" style="position:fixed;top:14px;right:16px;z-index:4000;background:linear-gradient(135deg,#d4af37,#b8921b);color:#000;border:2px solid #000;border-radius:30px;padding:9px 16px;font-weight:bold;font-size:0.9rem;cursor:pointer;box-shadow:0 4px 16px rgba(212,175,55,0.55);font-family:sans-serif;display:flex;align-items:center;gap:6px;">
-    📍 Localización
-  </button>
+  
   
   
   
@@ -4996,5 +5084,32 @@ document.addEventListener("DOMContentLoaded", function() {
         }
         localStorage.setItem('pm_cache_purged_v4', '1');
       } catch (e) {}
+    })();
+  </script>
+  <script id="pm-cart-fix-script">
+    (function() {
+      if (typeof window.carrito === 'undefined') window.carrito = [];
+
+      function safeAddToCart(nombre, precio) {
+        var cleanPrice = parseFloat(String(precio || '0').replace(/[^0-9.]/g, '')) || 0;
+        window.carrito.push({ nombre: nombre, precio: cleanPrice });
+        if (typeof window.pmRenderSmartCart === 'function') window.pmRenderSmartCart();
+        if (typeof window.pmToast === 'function') window.pmToast('✅ Agregado al carrito: ' + nombre, 'success');
+      }
+
+      // Interceptar clicks en #product-detail-add-btn en fase de captura para garantizar que SIEMPRE sume al carrito
+      document.addEventListener('click', function(e) {
+        var btn = e.target && e.target.closest ? e.target.closest('#product-detail-add-btn') : null;
+        if (!btn) return;
+        if ((btn.textContent || '').toLowerCase().includes('agotado')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var titleEl = document.getElementById('product-detail-title');
+        var priceEl = document.getElementById('product-detail-price');
+        var nombre = titleEl ? titleEl.textContent.trim() : 'Producto';
+        var precio = priceEl ? priceEl.textContent.trim() : '0';
+        safeAddToCart(nombre, precio);
+        if (typeof window.cerrarDetalle === 'function') window.cerrarDetalle();
+      }, true);
     })();
   </script></body></html>
