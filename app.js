@@ -112,6 +112,7 @@ if ('serviceWorker' in navigator) {
 let productsData = { combos: [], electrodomesticos: [], electrodomesticos_b: [], electrodomesticos_c: [], muebles: [] };
 
 function cargarProductosEnVivo() {
+  return; // Desactivado para no borrar index.html
   fetch('products.json')
     .then(response => response.json())
     .then(data => {
