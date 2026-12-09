@@ -1682,6 +1682,10 @@ nav a:hover, nav button:hover {
       <button id="pm-loc-top-btn" onclick="pmOpenLocation()" style="background:linear-gradient(135deg,#d4af37,#b8921b);color:#000;border:2px solid #000;border-radius:30px;padding:10px 16px;font-weight:bold;font-size:0.95rem;cursor:pointer;box-shadow:0 4px 12px rgba(212,175,55,0.45);font-family:sans-serif;white-space:nowrap;flex-shrink:0;">
         📍 Localización
       </button>
+    
+      <button id="pm-install-app-btn" onclick="pmTriggerInstall()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:2px solid #000;border-radius:30px;padding:10px 16px;font-weight:bold;font-size:0.95rem;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.45);font-family:sans-serif;white-space:nowrap;flex-shrink:0;">
+        📲 Instalar App
+      </button>
     </div><nav id="main-nav">
         <div class="nav-item dropdown">
           <a href="#electrodomésticos">⚡ Electrodomésticos <span class="dropdown-icon">▼</span></a>
@@ -5111,5 +5115,57 @@ document.addEventListener("DOMContentLoaded", function() {
         safeAddToCart(nombre, precio);
         if (typeof window.cerrarDetalle === 'function') window.cerrarDetalle();
       }, true);
+    })();
+  </script>
+  <script id="pm-pwa-install-script">
+    (function() {
+      var deferredPrompt = null;
+      var btn = document.getElementById('pm-install-app-btn');
+
+      // Ocultar botón si ya está instalada en modo app (standalone)
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        if (btn) btn.style.display = 'none';
+      }
+
+      window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (btn) btn.style.display = 'inline-flex';
+      });
+
+      window.addEventListener('appinstalled', function() {
+        deferredPrompt = null;
+        if (btn) btn.style.display = 'none';
+        if (window.pmToast) window.pmToast('✅ ¡Primera Mano instalada en tu dispositivo!', 'success');
+      });
+
+      window.pmTriggerInstall = async function() {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          var choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            if (btn) btn.style.display = 'none';
+          }
+          deferredPrompt = null;
+          return;
+        }
+        var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        var msg = isIOS
+          ? 'En iPhone/iPad: toca el botón Compartir (⬆️) en Safari y elige "Añadir a pantalla de inicio".'
+          : 'Abre el menú de tu navegador (⋮) y toca "Instalar aplicación" o "Añadir a pantalla de inicio".';
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            title: '📲 Instalar Primera Mano',
+            text: msg,
+            icon: 'info',
+            background: '#111',
+            color: '#fff',
+            confirmButtonColor: '#d4af37',
+            confirmButtonText: 'Entendido'
+          });
+        } else {
+          alert(msg);
+        }
+      };
     })();
   </script></body></html>
