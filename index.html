@@ -3201,9 +3201,10 @@ nav a:hover, nav button:hover {
       <ul id="lista-carrito"></ul>
       <p id="total">Total: $0</p>
       <div class="botones-carrito">
-        <button class="boton-carrito vaciar" onclick="vaciarCarrito()">🗑️ Vaciar</button>
-        <button class="boton-carrito enviar" onclick="enviarWhatsApp()">📲 Enviar por WhatsApp</button>
-      </div>
+      <button class="boton-carrito" onclick="pmCartRecoger()" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:bold;cursor:pointer;flex:1;">🏪 Recoger en el local</button>
+      <button class="boton-carrito enviar" onclick="pmCartComprar()" style="background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:bold;cursor:pointer;flex:1;">🛒 Comprar / Envío</button>
+      <button class="boton-carrito vaciar" onclick="vaciarCarrito()" style="background:#991b1b;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:bold;cursor:pointer;">🗑️ Vaciar</button>
+    </div>
     </div>
   </div>
 
@@ -3284,6 +3285,9 @@ nav a:hover, nav button:hover {
     <button id="product-detail-close" onclick="cerrarDetalle()">×</button>
     <div id="product-detail-img-container">
       <img id="product-detail-img" src="" alt="Product Image">
+    
+      <div id="pm-detail-thumbs" style="display:none;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;"></div>
+      <a id="pm-detail-download-btn" href="#" download="producto.webp" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 16px;background:rgba(0,0,0,0.85);color:#d4af37;border:1px solid #d4af37;border-radius:20px;text-decoration:none;font-weight:bold;font-size:0.9rem;cursor:pointer;">⬇ Descargar Foto</a>
     </div>
     <div id="product-detail-info">
       <h2 id="product-detail-title">Nombre</h2>
@@ -4757,5 +4761,196 @@ document.addEventListener("DOMContentLoaded", function() {
       };
 
       window.addEventListener('load', initFuseSearch);
+    })();
+  </script>
+  <script id="pm-cart-and-gallery-engine">
+    (function() {
+      // === A. MOTOR DE CARRITO DE ALTA PRECISIÓN (Aritmética en centavos + localStorage) ===
+      var CART_KEY = 'pm_cart_v2';
+      function parseCents(val) {
+        var num = parseFloat(String(val || '0').replace(/[^0-9.]/g, '')) || 0;
+        return Math.round(num * 100);
+      }
+      function formatMoney(cents) {
+        var n = cents / 100;
+        return Number.isInteger(n) ? '$' + n.toLocaleString('en-US') : '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function saveCartStorage() {
+        try { if (typeof carrito !== 'undefined') localStorage.setItem(CART_KEY, JSON.stringify(carrito)); } catch(e) {}
+      }
+      function loadCartStorage() {
+        try {
+          var raw = localStorage.getItem(CART_KEY);
+          if (raw && typeof carrito !== 'undefined' && carrito.length === 0) {
+            var saved = JSON.parse(raw);
+            if (Array.isArray(saved) && saved.length > 0) {
+              saved.forEach(function(item){ carrito.push(item); });
+              pmRenderSmartCart();
+            }
+          }
+        } catch(e) {}
+      }
+
+      window.pmRenderSmartCart = function() {
+        if (typeof carrito === 'undefined') return;
+        var ul = document.getElementById('lista-carrito');
+        var totalEl = document.getElementById('total');
+        var badge = document.getElementById('cart-badge');
+        if (!ul || !totalEl) return;
+
+        // Agrupar productos iguales para mostrar cantidad y subtotal exacto
+        var grouped = {};
+        var totalCents = 0;
+        carrito.forEach(function(item) {
+          var name = item.nombre || item.name || 'Producto';
+          var cents = parseCents(item.precio || item.price || 0);
+          totalCents += cents;
+          if (!grouped[name]) grouped[name] = { name: name, unitCents: cents, qty: 0 };
+          grouped[name].qty += 1;
+        });
+
+        var keys = Object.keys(grouped);
+        if (keys.length === 0) {
+          ul.innerHTML = '<li style="justify-content:center;color:#888;">Tu carrito está vacío 🛒</li>';
+        } else {
+          ul.innerHTML = keys.map(function(k) {
+            var g = grouped[k];
+            var sub = formatMoney(g.unitCents * g.qty);
+            var safe = g.name.replace(/'/g, "\\'");
+            return '<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+              '<span style="flex:1;"><strong>' + g.name + '</strong> <small style="color:#d4af37;">(' + formatMoney(g.unitCents) + ' c/u)</small></span>' +
+              '<span style="display:flex;align-items:center;gap:6px;">' +
+                '<button onclick="pmCartQty(\'' + safe + '\', -1)" style="background:#333;color:#fff;border:none;border-radius:4px;width:26px;height:26px;cursor:pointer;font-weight:bold;">-</button>' +
+                '<strong style="min-width:20px;text-align:center;">' + g.qty + '</strong>' +
+                '<button onclick="pmCartQty(\'' + safe + '\', 1)" style="background:#d4af37;color:#000;border:none;border-radius:4px;width:26px;height:26px;cursor:pointer;font-weight:bold;">+</button>' +
+                '<strong style="color:#4ade80;min-width:56px;text-align:right;">' + sub + '</strong>' +
+              '</span></li>';
+          }).join('');
+        }
+
+        totalEl.innerHTML = 'Artículos: <strong>' + carrito.length + '</strong> &nbsp;|&nbsp; Total exacto: <strong style="color:#4ade80;">' + formatMoney(totalCents) + '</strong>';
+        if (badge) {
+          badge.textContent = carrito.length;
+          badge.style.display = carrito.length > 0 ? 'flex' : 'none';
+        }
+        saveCartStorage();
+      };
+
+      window.pmCartQty = function(name, delta) {
+        if (typeof carrito === 'undefined') return;
+        if (delta > 0) {
+          var existing = carrito.find(function(x){ return (x.nombre || x.name) === name; });
+          if (existing) carrito.push({ nombre: existing.nombre || existing.name, precio: existing.precio || existing.price });
+        } else {
+          var idx = carrito.findIndex(function(x){ return (x.nombre || x.name) === name; });
+          if (idx !== -1) carrito.splice(idx, 1);
+        }
+        pmRenderSmartCart();
+      };
+
+      window.pmCartRecoger = function() {
+        if (typeof carrito === 'undefined' || carrito.length === 0) {
+          if (window.pmToast) window.pmToast('Tu carrito está vacío', 'warning');
+          return;
+        }
+        if (typeof abrirModalRecoger === 'function') {
+          window.selectedProducts = carrito.map(function(i){ return { nombre: i.nombre || i.name, precio: parseCents(i.precio || i.price) / 100 }; });
+          abrirModalRecoger(true);
+        } else if (typeof enviarWhatsApp === 'function') {
+          enviarWhatsApp();
+        }
+      };
+
+      window.pmCartComprar = function() {
+        if (typeof carrito === 'undefined' || carrito.length === 0) {
+          if (window.pmToast) window.pmToast('Tu carrito está vacío', 'warning');
+          return;
+        }
+        if (typeof abrirModalMensajeria === 'function') {
+          window.selectedProducts = carrito.map(function(i){ return { nombre: i.nombre || i.name, precio: parseCents(i.precio || i.price) / 100 }; });
+          abrirModalMensajeria(true);
+        } else if (typeof enviarWhatsApp === 'function') {
+          enviarWhatsApp();
+        }
+      };
+
+      // Envolver agregarAlCarrito y vaciarCarrito para mantener el carrito sincronizado siempre
+      function hookCartFunctions() {
+        if (typeof window.agregarAlCarrito === 'function' && !window._pmCartHooked) {
+          var origAdd = window.agregarAlCarrito;
+          window.agregarAlCarrito = function(nombre, precio) {
+            origAdd(nombre, precio);
+            setTimeout(pmRenderSmartCart, 60);
+            if (window.pmToast) window.pmToast('Agregado al carrito: ' + nombre, 'success');
+          };
+          window._pmCartHooked = true;
+        }
+        if (typeof window.vaciarCarrito === 'function' && !window._pmClearHooked) {
+          var origClear = window.vaciarCarrito;
+          window.vaciarCarrito = function() {
+            origClear();
+            localStorage.removeItem(CART_KEY);
+            setTimeout(pmRenderSmartCart, 60);
+          };
+          window._pmClearHooked = true;
+        }
+      }
+
+      // === B. GALERÍA DE HASTA 3 FOTOS + DESCARGA EN EL MODAL DE DETALLE ===
+      if (typeof window.abrirFoto === 'function' && !window._pmGalleryHooked) {
+        var origAbrir = window.abrirFoto;
+        window.abrirFoto = function(fullSrc, titulo, evt) {
+          origAbrir(fullSrc, titulo, evt);
+
+          var dlBtn = document.getElementById('pm-detail-download-btn');
+          var thumbsBox = document.getElementById('pm-detail-thumbs');
+          var mainImg = document.getElementById('product-detail-img');
+          if (dlBtn) {
+            dlBtn.href = fullSrc;
+            dlBtn.setAttribute('download', (titulo || 'producto') + '.webp');
+          }
+
+          // Buscar si el producto tiene hasta 3 fotos en data-fotos
+          var fotos = [fullSrc];
+          var cards = document.querySelectorAll('.producto');
+          for (var i = 0; i < cards.length; i++) {
+            var h3 = cards[i].querySelector('h3');
+            if (h3 && h3.textContent.trim() === titulo) {
+              var extra = cards[i].getAttribute('data-fotos');
+              if (extra) {
+                fotos = extra.split(',').map(function(s){ return s.trim(); }).filter(Boolean).slice(0, 3);
+              }
+              break;
+            }
+          }
+
+          if (thumbsBox) {
+            if (fotos.length > 1) {
+              thumbsBox.style.display = 'flex';
+              thumbsBox.innerHTML = fotos.map(function(src, idx) {
+                var safeSrc = src.replace(/'/g, "\\'");
+                return '<img src="' + src + '" onclick="pmSelectDetailPhoto(\'' + safeSrc + '\')" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid ' + (idx === 0 ? '#d4af37' : '#444') + ';cursor:pointer;" title="Foto ' + (idx + 1) + '">';
+              }).join('');
+            } else {
+              thumbsBox.style.display = 'none';
+              thumbsBox.innerHTML = '';
+            }
+          }
+        };
+        window._pmGalleryHooked = true;
+      }
+
+      window.pmSelectDetailPhoto = function(src) {
+        var mainImg = document.getElementById('product-detail-img');
+        var dlBtn = document.getElementById('pm-detail-download-btn');
+        if (mainImg) mainImg.src = src;
+        if (dlBtn) dlBtn.href = src;
+      };
+
+      window.addEventListener('load', function() {
+        hookCartFunctions();
+        loadCartStorage();
+      });
+      setTimeout(hookCartFunctions, 1200);
     })();
   </script></body></html>
