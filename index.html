@@ -12,107 +12,8 @@
   <script id="pm-modern-libs-js" src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" defer=""></script>
   
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js" defer=""></script>
-  <style id="pm-visibility-fix-css">
-    /* Permitir siempre ver y descargar fotos incluso en productos agotados */
-    .producto.agotado img,
-    .producto[data-agotado="true"] img,
-    .producto .btn-descargar-foto {
-      pointer-events: auto !important;
-      cursor: pointer !important;
-    }
-    /* Ocultar secciones vacías (0 productos) para no dejar huecos en la página */
-    section.seccion-productos:not(:has(.producto)) {
-      display: none !important;
-    }
-  </style>
-  <style id="pm-layout-rescue-css">
-    /* Ocultar secciones padre vacías (ej. Muebles sin productos) */
-    section.seccion-padre:not(:has(.producto)),
-    section.seccion-productos:not(:has(.producto)) {
-      display: none !important;
-    }
-
-    /* Botón flotante de carrito tamaño elegante (ya no tapa productos) */
-    #cart-float {
-      width: 68px !important;
-      height: 68px !important;
-      font-size: 30px !important;
-      bottom: 24px !important;
-      left: 24px !important;
-      border: 3px solid #000 !important;
-    }
-    #cart-badge {
-      width: 28px !important;
-      height: 28px !important;
-      font-size: 14px !important;
-      top: -6px !important;
-      right: -6px !important;
-    }
-
-    /* Carrito modal siempre centrado/visible dentro del viewport (cero recorte arriba) */
-    #carrito {
-      position: fixed !important;
-      top: auto !important;
-      bottom: 105px !important;
-      left: 24px !important;
-      width: 440px !important;
-      max-width: 92vw !important;
-      max-height: 70vh !important;
-      overflow-y: auto !important;
-      padding: 20px !important;
-      border-radius: 18px !important;
-      z-index: 9000 !important;
-      box-sizing: border-box !important;
-    }
-    #carrito ul#lista-carrito li {
-      font-size: 0.95rem !important;
-      padding: 10px 12px !important;
-    }
-    #carrito p#total {
-      font-size: 1.15rem !important;
-      margin-top: 12px !important;
-      padding-top: 12px !important;
-    }
-    #carrito .botones-carrito {
-      display: flex !important;
-      gap: 8px !important;
-      flex-wrap: wrap !important;
-      margin-top: 12px !important;
-    }
-    #carrito .botones-carrito button {
-      font-size: 0.9rem !important;
-      padding: 11px 12px !important;
-      margin-top: 0 !important;
-      text-transform: none !important;
-      width: auto !important;
-    }
-
-    /* Modal de detalle de producto: siempre dentro del viewport, con scroll suave */
-    #product-detail-modal {
-      align-items: center !important;
-      justify-content: center !important;
-      padding: 16px !important;
-      box-sizing: border-box !important;
-    }
-    #product-detail-content {
-      max-height: 90vh !important;
-      max-width: 94vw !important;
-      overflow-y: auto !important;
-      margin: auto !important;
-      position: relative !important;
-    }
-    #product-detail-img-container {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-    #product-detail-close {
-      position: sticky !important;
-      top: 6px !important;
-      z-index: 20 !important;
-    }
-  </style></head><body>﻿<meta name="viewport" content="width=1200">
+  
+  </head><body>﻿<meta name="viewport" content="width=1200">
   <meta charset="UTF-8">
   
   <link rel="manifest" href="manifest.json">
@@ -3327,72 +3228,7 @@ nav a:hover, nav button:hover {
   </div>
 
 
-  <style id="cart-system-css">
-    #carrito-contenedor { position: static; }
-    
-    #carrito-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 20px;
-      cursor: pointer;
-      font-weight: bold;
-      background: rgba(0, 0, 0, 0.95);
-      color: #d4af37;
-      font-size: 1.2rem;
-      border-bottom: 1px solid #d4af37;
-    }
-    
-    #lista-carrito {
-      list-style: none;
-      padding: 0;
-      margin: 10px 0;
-    }
-    #lista-carrito li {
-      background: rgba(212, 175, 55, 0.1);
-      border: 1px solid #d4af37;
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: white;
-      font-size: 1rem;
-    }
-    #lista-carrito li .item-remove {
-      background: none;
-      border: none;
-      color: #ff4c4c;
-      font-size: 1.3rem;
-      cursor: pointer;
-      padding: 0 4px;
-    }
-    #total {
-      margin: 12px 0;
-      font-size: 1.3rem;
-      color: #d4af37;
-      font-weight: bold;
-      text-align: center;
-    }
-    .botones-carrito {
-      display: flex;
-      justify-content: center;
-      gap: 15px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-    }
-    .boton-carrito.vaciar {
-      padding: 10px 20px; border-radius: 8px; border: 1px solid #d4af37;
-      background: #222; color: #d4af37; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.3s;
-    }
-    .boton-carrito.enviar {
-      padding: 10px 20px; border-radius: 8px; border: none;
-      background: #d4af37; color: #000; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.3s;
-    }
-    .boton-carrito.enviar:hover { background: #b8921b; transform: scale(1.03); }
-    .boton-carrito.vaciar:hover { background: #d4af37; color: #000; }
-  </style>
+  
   
 
   <!-- Product Details Modal -->
@@ -5149,4 +4985,103 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window.pmToast) window.pmToast('Si ya está instalada o usas iPhone, ábrela desde tu pantalla de inicio', 'info');
       };
     })();
-  </script></body></html>
+  </script><style id="pm-visibility-fix-css">
+    /* Permitir siempre ver y descargar fotos incluso en productos agotados */
+    .producto.agotado img,
+    .producto[data-agotado="true"] img,
+    .producto .btn-descargar-foto {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+    /* Ocultar secciones vacías (0 productos) para no dejar huecos en la página */
+    section.seccion-productos:not(:has(.producto)) {
+      display: none !important;
+    }
+  </style><style id="pm-layout-rescue-css">
+    /* Ocultar secciones padre vacías (ej. Muebles sin productos) */
+    section.seccion-padre:not(:has(.producto)),
+    section.seccion-productos:not(:has(.producto)) {
+      display: none !important;
+    }
+
+    /* Botón flotante de carrito tamaño elegante (ya no tapa productos) */
+    #cart-float {
+      width: 68px !important;
+      height: 68px !important;
+      font-size: 30px !important;
+      bottom: 24px !important;
+      left: 24px !important;
+      border: 3px solid #000 !important;
+    }
+    #cart-badge {
+      width: 28px !important;
+      height: 28px !important;
+      font-size: 14px !important;
+      top: -6px !important;
+      right: -6px !important;
+    }
+
+    /* Carrito modal siempre centrado/visible dentro del viewport (cero recorte arriba) */
+    #carrito {
+      position: fixed !important;
+      top: auto !important;
+      bottom: 105px !important;
+      left: 24px !important;
+      width: 440px !important;
+      max-width: 92vw !important;
+      max-height: 70vh !important;
+      overflow-y: auto !important;
+      padding: 20px !important;
+      border-radius: 18px !important;
+      z-index: 9000 !important;
+      box-sizing: border-box !important;
+    }
+    #carrito ul#lista-carrito li {
+      font-size: 0.95rem !important;
+      padding: 10px 12px !important;
+    }
+    #carrito p#total {
+      font-size: 1.15rem !important;
+      margin-top: 12px !important;
+      padding-top: 12px !important;
+    }
+    #carrito .botones-carrito {
+      display: flex !important;
+      gap: 8px !important;
+      flex-wrap: wrap !important;
+      margin-top: 12px !important;
+    }
+    #carrito .botones-carrito button {
+      font-size: 0.9rem !important;
+      padding: 11px 12px !important;
+      margin-top: 0 !important;
+      text-transform: none !important;
+      width: auto !important;
+    }
+
+    /* Modal de detalle de producto: siempre dentro del viewport, con scroll suave */
+    #product-detail-modal {
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 16px !important;
+      box-sizing: border-box !important;
+    }
+    #product-detail-content {
+      max-height: 90vh !important;
+      max-width: 94vw !important;
+      overflow-y: auto !important;
+      margin: auto !important;
+      position: relative !important;
+    }
+    #product-detail-img-container {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #product-detail-close {
+      position: sticky !important;
+      top: 6px !important;
+      z-index: 20 !important;
+    }
+  </style></body></html>
